@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 const ENGINE_REPO: &str = "https://git.omgrod.me/PrismEngine/PrismEngine.git";
+const SAMPLE_GAME_REPO: &str = "https://git.omgrod.me/PrismEngine/SampleGame.git";
 const PLATFORM_BASE_URL: &str = "https://git.omgrod.me/PrismEngine";
 
 fn platform_info(key: &str) -> Option<(&'static str, &'static str)> {
@@ -76,11 +77,23 @@ fn cmd_init(args: &[String]) {
 
     run_cmd("git", &["clone", "--depth", "1", ENGINE_REPO, name], None);
 
-    // Rename Sandbox -> src
+    // Rename Sandbox -> src, or clone SampleGame into src if Sandbox doesn't exist
     let sandbox_dir = game_dir.join("Sandbox");
     let src_dir = game_dir.join("src");
     if sandbox_dir.exists() && !src_dir.exists() {
         fs::rename(&sandbox_dir, &src_dir).expect("Failed to rename Sandbox to src");
+    } else if !src_dir.exists() {
+        run_cmd(
+            "git",
+            &[
+                "clone",
+                "--depth",
+                "1",
+                SAMPLE_GAME_REPO,
+                src_dir.to_str().unwrap(),
+            ],
+            None,
+        );
     }
 
     // Replace Sandbox defaults in CMakeLists.txt
