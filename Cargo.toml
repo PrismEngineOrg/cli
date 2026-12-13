@@ -1,0 +1,9 @@
+[package]
+name = "prism"
+version = "0.1.0"
+edition = "2021"
+description = "PrismEngine CLI for creating, configuring, and building multi-platform games"
+
+[[bin]]
+name = "prism"
+path = "src/main.rs"
