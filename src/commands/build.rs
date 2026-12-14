@@ -6,13 +6,33 @@ use std::process::exit;
 use crate::config::{platform_info, resolve_platform};
 use crate::exec::run_cmd;
 
+#[cfg(unix)]
+fn is_unix_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path)
+        .map(|m| m.permissions().mode() & 0o111 != 0)
+        .unwrap_or(false)
+}
+
+#[cfg(not(unix))]
+fn is_unix_executable(_path: &Path) -> bool {
+    false
+}
+
 pub fn cmd_build(platform: &str) {
     let key = platform.to_lowercase();
     if key == "all" {
-        if Path::new("build_all.bat").exists() {
-            run_cmd("cmd", &["/C", "build_all.bat"], None);
+        if cfg!(target_os = "windows") {
+            if Path::new("build_all.bat").exists() {
+                run_cmd("cmd", &["/C", "build_all.bat"], None);
+            } else {
+                eprintln!("Error: build_all.bat not found in current directory.");
+                exit(1);
+            }
+        } else if Path::new("build_all.sh").exists() {
+            run_cmd("sh", &["build_all.sh"], None);
         } else {
-            eprintln!("Error: build_all.bat not found in current directory.");
+            eprintln!("Error: build_all.sh not found in current directory.");
             exit(1);
         }
         return;
@@ -24,14 +44,18 @@ pub fn cmd_build(platform: &str) {
     });
 
     if key == "desktop" {
-        let scoop_cmake = env::var("USERPROFILE")
-            .ok()
-            .map(|p| PathBuf::from(p).join("scoop").join("shims").join("cmake.exe"))
-            .filter(|p| p.exists());
-        let cmake_bin = if let Some(p) = scoop_cmake {
-            p.to_string_lossy().to_string()
-        } else if Path::new(r"C:\Program Files\CMake\bin\cmake.exe").exists() {
-            r"C:\Program Files\CMake\bin\cmake.exe".to_string()
+        let cmake_bin = if cfg!(target_os = "windows") {
+            let scoop_cmake = env::var("USERPROFILE")
+                .ok()
+                .map(|p| PathBuf::from(p).join("scoop").join("shims").join("cmake.exe"))
+                .filter(|p| p.exists());
+            if let Some(p) = scoop_cmake {
+                p.to_string_lossy().to_string()
+            } else if Path::new(r"C:\Program Files\CMake\bin\cmake.exe").exists() {
+                r"C:\Program Files\CMake\bin\cmake.exe".to_string()
+            } else {
+                "cmake".to_string()
+            }
         } else {
             "cmake".to_string()
         };
@@ -89,7 +113,11 @@ pub fn cmd_build(platform: &str) {
     };
 
     let bdir = format!("build_{}", key);
-    let bash = r"C:\devkitPro\msys2\usr\bin\bash.exe";
+    let bash = if cfg!(target_os = "windows") {
+        r"C:\devkitPro\msys2\usr\bin\bash.exe"
+    } else {
+        "bash"
+    };
     let cmd_str = format!(
         "export DEVKITPRO=/opt/devkitpro {} PATH={}:/opt/devkitpro/tools/bin:/usr/bin:$PATH && cmake -B {} -G 'Unix Makefiles' -DCMAKE_TOOLCHAIN_FILE={} -DENGINE_PLATFORM={} && cmake --build {}",
         env_var, bin_dir, bdir, tc, plat_dir, bdir
@@ -123,7 +151,14 @@ pub fn cmd_run(args: &[String]) {
         .and_then(|entries| {
             entries.filter_map(|e| e.ok()).find(|e| {
                 let p = e.path();
-                p.is_file() && p.extension().and_then(|s| s.to_str()) == Some("exe")
+                if !p.is_file() {
+                    return false;
+                }
+                if cfg!(target_os = "windows") {
+                    p.extension().and_then(|s| s.to_str()) == Some("exe")
+                } else {
+                    is_unix_executable(&p)
+                }
             })
         })
         .map(|e| e.path());

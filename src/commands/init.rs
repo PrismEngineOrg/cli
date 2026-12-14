@@ -18,6 +18,24 @@ struct InitMetadata {
     license: String,
 }
 
+fn sanitize_cmake_name(input: &str) -> String {
+    let cleaned: String = input
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.' || c == '+' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if cleaned.is_empty() {
+        "PrismGame".to_string()
+    } else {
+        cleaned
+    }
+}
+
 fn sanitize_id_part(input: &str) -> String {
     let cleaned: String = input
         .to_lowercase()
@@ -180,10 +198,11 @@ pub fn cmd_init(args: &[String]) {
 
     let cmake_path = game_dir.join("CMakeLists.txt");
     if cmake_path.exists() {
+        let cmake_name = sanitize_cmake_name(&name);
         let mut text = fs::read_to_string(&cmake_path).expect("Failed to read CMakeLists.txt");
         text = text.replace(
             "set(PRISM_GAME_NAME \"Sandbox\"",
-            &format!("set(PRISM_GAME_NAME \"{}\"", name),
+            &format!("set(PRISM_GAME_NAME \"{}\"", cmake_name),
         );
         text = text.replace(
             "set(PRISM_GAME_AUTHOR \"PrismEngine\"",

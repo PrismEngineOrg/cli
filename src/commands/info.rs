@@ -18,11 +18,15 @@ pub fn cmd_doctor() {
         let ok = check_tool(tool, args);
         println!("  {:<10} {}", tool, if ok { "OK" } else { "MISSING" });
     }
-    let devkit_bash = Path::new(r"C:\devkitPro\msys2\usr\bin\bash.exe").exists();
+    let devkit_found = if cfg!(target_os = "windows") {
+        Path::new(r"C:\devkitPro\msys2\usr\bin\bash.exe").exists()
+    } else {
+        Path::new("/opt/devkitpro").exists()
+    };
     println!(
         "  {:<10} {}",
         "devkitPro",
-        if devkit_bash {
+        if devkit_found {
             "OK"
         } else {
             "NOT FOUND (optional, needed for console targets)"
