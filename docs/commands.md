@@ -5,10 +5,12 @@
 Create a new PrismEngine project.
 
 ```sh
+prism init
 prism init <game_name> [--author <author>] [--platforms <p1,p2>]
 ```
 
-- `<game_name>`: Name of the new project directory and game.
+- Running `prism init` with no arguments starts an interactive setup wizard that prompts for all `general` fields (`name`, `author`, `version`, `publisher`, `description`, `short_description`, `long_description`, `id`, `website`, `license`) and target `platforms`, then generates `meta/metadata.json` following the full PrismEngine specification.
+- `<game_name>`: Name of the new project directory and game (non-interactive mode).
 - `--author <author>`: Author name written to `CMakeLists.txt` and `meta/metadata.json` (defaults to `PrismEngine`).
 - `--platforms <p1,p2>`: Comma-separated list of platforms to install (defaults to `desktop`).
 
@@ -66,15 +68,15 @@ prism clean [platform|all]
 Manage installed platform backends in `Platforms/`.
 
 ```sh
-prism platform add <platform>
+prism platform add <platform> [--url <git_url>]
 prism platform remove <platform>
 prism platform rm <platform>
 prism platform list
 ```
 
-- `add`: Clones the platform repository into `Platforms/<PlatformName>`.
+- `add`: Clones the platform repository into `Platforms/<PlatformName>`. If `--url <git_url>` is provided, clones from that custom Git URL instead of the default PrismEngine platform repository. If `<platform>` is not a built-in name, `prism` assumes `<PlatformName>` (capitalized) and `<platform>.git`.
 - `remove` / `rm`: Deletes `Platforms/<PlatformName>`.
-- `list`: Lists all supported platforms and whether they are currently installed.
+- `list`: Lists all supported platforms and any custom platforms in `Platforms/`.
 
 ---
 

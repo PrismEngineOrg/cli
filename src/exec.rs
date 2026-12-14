@@ -59,3 +59,21 @@ pub fn confirm_prompt(message: &str) -> bool {
     }
     matches!(input.trim().to_lowercase().as_str(), "y" | "yes")
 }
+
+pub fn prompt_input(label: &str, default: Option<&str>) -> String {
+    match default {
+        Some(d) if !d.is_empty() => print!("{} [{}]: ", label, d),
+        _ => print!("{}: ", label),
+    }
+    io::stdout().flush().ok();
+    let mut input = String::new();
+    if io::stdin().read_line(&mut input).is_err() {
+        return default.unwrap_or("").to_string();
+    }
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        default.unwrap_or("").to_string()
+    } else {
+        trimmed.to_string()
+    }
+}

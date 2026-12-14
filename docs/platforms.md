@@ -21,6 +21,12 @@ prism platform list
 # Add a platform
 prism platform add switch
 
+# Add a new or custom console by assumed name (clones <name>.git)
+prism platform add dreamcast
+
+# Add a platform from a custom Git repository URL
+prism platform add ps2 --url https://example.com/my-ps2-backend.git
+
 # Remove a platform
 prism platform remove switch
 ```

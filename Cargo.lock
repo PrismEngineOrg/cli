@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "prism"
-version = "0.1.0"
+name = "prismengine-cli"
+version = "1.0.0"

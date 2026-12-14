@@ -3,7 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-use crate::config::platform_info;
+use crate::config::{platform_info, resolve_platform};
 use crate::exec::run_cmd;
 
 pub fn cmd_build(platform: &str) {
@@ -163,13 +163,10 @@ pub fn cmd_clean(target: Option<&str>) {
         return;
     }
 
-    let (plat_dir, _) = platform_info(&key).unwrap_or_else(|| {
-        eprintln!("Error: unknown platform '{}'", key);
-        exit(1);
-    });
+    let (plat_dir, _) = resolve_platform(&key);
 
     let bdir = format!("build_{}", key);
-    let ddir = PathBuf::from("dist").join(plat_dir);
+    let ddir = PathBuf::from("dist").join(&plat_dir);
     let mut removed = 0;
     if Path::new(&bdir).exists() {
         fs::remove_dir_all(&bdir).expect("Failed to remove build directory");

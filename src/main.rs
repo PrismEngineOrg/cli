@@ -19,7 +19,7 @@ fn print_help() {
            prism build <platform|all>\n\
            prism run [desktop] [--no-build]\n\
            prism clean [platform|all]\n\
-           prism platform add <platform>\n\
+           prism platform add <platform> [--url <git_url>]\n\
            prism platform remove <platform>\n\
            prism platform list\n\
            prism info\n\
@@ -44,7 +44,7 @@ fn main() {
         "build" if args.len() >= 2 => cmd_build(&args[1]),
         "run" => cmd_run(&args[1..]),
         "clean" => cmd_clean(args.get(1).map(|s| s.as_str())),
-        "platform" if args.len() >= 3 && args[1] == "add" => cmd_platform_add(&args[2]),
+        "platform" if args.len() >= 3 && args[1] == "add" => cmd_platform_add(&args[2..]),
         "platform" if args.len() >= 3 && (args[1] == "remove" || args[1] == "rm") => {
             cmd_platform_remove(&args[2])
         }

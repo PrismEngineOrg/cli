@@ -1,8 +1,13 @@
 [package]
-name = "prism"
-version = "0.1.0"
+name = "prismengine-cli"
+version = "1.0.0"
 edition = "2021"
 description = "PrismEngine CLI for creating, configuring, and building multi-platform games"
+license = "GPL-3.0-only"
+repository = "https://git.omgrod.me/PrismEngine/cli"
+homepage = "https://prismdocs.omgrod.me"
+documentation = "https://prismdocs.omgrod.me"
+readme = "README.md"
 
 [[bin]]
 name = "prism"
