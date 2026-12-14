@@ -1,26 +1,18 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::exit;
 
-use crate::config::resolve_platform;
-use crate::exec::run_cmd;
+use crate::config::{platform_info, resolve_platform, ALL_PLATFORMS};
 use crate::platforms::{build_platform, run_platform};
 
 pub fn cmd_build(platform: &str) {
     let key = platform.to_lowercase();
     if key == "all" {
-        if cfg!(target_os = "windows") {
-            if Path::new("build_all.bat").exists() {
-                run_cmd("cmd", &["/C", "build_all.bat"], None);
-            } else {
-                eprintln!("Error: build_all.bat not found in current directory.");
-                exit(1);
+        for &p in ALL_PLATFORMS {
+            let (plat_dir, _) = platform_info(p).unwrap();
+            if Path::new("Platforms").join(plat_dir).exists() {
+                println!("=== Building {} ===", plat_dir);
+                build_platform(p);
             }
-        } else if Path::new("build_all.sh").exists() {
-            run_cmd("sh", &["build_all.sh"], None);
-        } else {
-            eprintln!("Error: build_all.sh not found in current directory.");
-            exit(1);
         }
         return;
     }
