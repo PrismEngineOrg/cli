@@ -2,9 +2,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::exit;
 
-use crate::commands::build::resolve_android_app_id;
 use crate::config::{platform_info, resolve_platform, ALL_PLATFORMS, PLATFORM_BASE_URL};
 use crate::exec::run_cmd;
+use crate::platforms::android::resolve_app_id as resolve_android_app_id;
 
 pub fn cmd_platform_add(args: &[String]) {
     if args.is_empty() {
