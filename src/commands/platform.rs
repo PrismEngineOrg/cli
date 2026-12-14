@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::exit;
 
+use crate::commands::build::resolve_android_app_id;
 use crate::config::{platform_info, resolve_platform, ALL_PLATFORMS, PLATFORM_BASE_URL};
 use crate::exec::run_cmd;
 
@@ -47,6 +48,19 @@ pub fn cmd_platform_add(args: &[String]) {
         &["clone", "--depth", "1", &url, target.to_str().unwrap()],
         None,
     );
+    if plat_dir == "Android" {
+        let app_gradle = target.join("app").join("build.gradle");
+        if let Ok(contents) = fs::read_to_string(&app_gradle) {
+            let app_id = resolve_android_app_id();
+            let updated = contents.replace(
+                "applicationId \"com.prismengine\"",
+                &format!("applicationId project.findProperty('PRISM_APP_ID') ?: \"{}\"", app_id),
+            );
+            if updated != contents {
+                let _ = fs::write(&app_gradle, updated);
+            }
+        }
+    }
     println!("Added platform '{}' from {}", plat_dir, url);
 }
 

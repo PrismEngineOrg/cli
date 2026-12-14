@@ -225,7 +225,43 @@ fn find_gradlew() -> Option<PathBuf> {
     .find(|p| p.exists())
 }
 
-fn run_gradle_assemble(gradlew: &Path) {
+fn sanitize_android_id_part(s: &str) -> String {
+    let cleaned: String = s
+        .to_lowercase()
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect();
+    if cleaned.is_empty() {
+        "app".to_string()
+    } else if cleaned.chars().next().unwrap().is_ascii_digit() {
+        format!("p{}", cleaned)
+    } else {
+        cleaned
+    }
+}
+
+pub(crate) fn resolve_android_app_id() -> String {
+    let cmake = fs::read_to_string("CMakeLists.txt").unwrap_or_default();
+    let game_name = cmake
+        .lines()
+        .find(|l| l.contains("set(PRISM_GAME_NAME"))
+        .and_then(|l| l.split('"').nth(1));
+    let author = cmake
+        .lines()
+        .find(|l| l.contains("set(PRISM_GAME_AUTHOR"))
+        .and_then(|l| l.split('"').nth(1));
+    match (author, game_name) {
+        (Some(a), Some(g)) => format!(
+            "com.{}.{}",
+            sanitize_android_id_part(a),
+            sanitize_android_id_part(g)
+        ),
+        (None, Some(g)) => format!("com.prismengine.{}", sanitize_android_id_part(g)),
+        _ => "com.prismengine".to_string(),
+    }
+}
+
+fn run_gradle_assemble(gradlew: &Path, app_id: &str) {
     let cwd = gradlew.parent().filter(|p| !p.as_os_str().is_empty());
     let cmd = if cfg!(target_os = "windows") {
         gradlew
@@ -242,7 +278,8 @@ fn run_gradle_assemble(gradlew: &Path) {
                 .unwrap_or("gradlew")
         )
     };
-    run_cmd(&cmd, &["assembleDebug"], cwd);
+    let prop = format!("-PPRISM_APP_ID={}", app_id);
+    run_cmd(&cmd, &["assembleDebug", &prop], cwd);
 }
 
 fn copy_android_apk_to_dist() {
@@ -312,8 +349,11 @@ fn build_android() {
         built_native = true;
     }
 
+    let app_id = resolve_android_app_id();
+    let app_id_prop = format!("-PPRISM_APP_ID={}", app_id);
+
     if let Some(gradlew) = find_gradlew() {
-        run_gradle_assemble(&gradlew);
+        run_gradle_assemble(&gradlew, &app_id);
         copy_android_apk_to_dist();
         return;
     }
@@ -327,7 +367,7 @@ fn build_android() {
     if (Path::new("build.gradle").exists() || Path::new("build.gradle.kts").exists())
         && check_tool(gradle_bin, &["--version"])
     {
-        run_cmd(gradle_bin, &["assembleDebug"], None);
+        run_cmd(gradle_bin, &["assembleDebug", &app_id_prop], None);
         copy_android_apk_to_dist();
         return;
     }
@@ -336,7 +376,7 @@ fn build_android() {
     if (android_dir.join("build.gradle").exists() || android_dir.join("build.gradle.kts").exists())
         && check_tool(gradle_bin, &["--version"])
     {
-        run_cmd(gradle_bin, &["assembleDebug"], Some(&android_dir));
+        run_cmd(gradle_bin, &["assembleDebug", &app_id_prop], Some(&android_dir));
         copy_android_apk_to_dist();
         return;
     }
@@ -467,16 +507,17 @@ fn run_android() {
         );
         exit(1);
     }
+    let app_id = resolve_android_app_id();
     println!("Installing {}...", apk.display());
     run_cmd("adb", &["install", "-r", apk.to_str().unwrap()], None);
-    println!("Launching com.prismengine...");
+    println!("Launching {}...", app_id);
     run_cmd(
         "adb",
         &[
             "shell",
             "monkey",
             "-p",
-            "com.prismengine",
+            &app_id,
             "-c",
             "android.intent.category.LAUNCHER",
             "1",
