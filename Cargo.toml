@@ -1,6 +1,6 @@
 [package]
 name = "prismengine-cli"
-version = "1.0.1"
+version = "1.1.0"
 edition = "2021"
 description = "PrismEngine CLI for creating, configuring, and building multi-platform games"
 license = "GPL-3.0-only"
