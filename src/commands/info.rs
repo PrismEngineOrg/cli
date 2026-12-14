@@ -1,5 +1,6 @@
+use std::env;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
 use crate::config::DOCS_URL;
@@ -32,6 +33,68 @@ pub fn cmd_doctor() {
             "NOT FOUND (optional, needed for console targets)"
         }
     );
+
+    let gradle_bin = if cfg!(target_os = "windows") {
+        "gradle.cmd"
+    } else {
+        "gradle"
+    };
+    let gradle_ok = check_tool(gradle_bin, &["--version"]);
+    println!(
+        "  {:<10} {}",
+        "gradle",
+        if gradle_ok {
+            "OK"
+        } else {
+            "NOT FOUND (optional, needed for Android)"
+        }
+    );
+    let adb_ok = check_tool("adb", &["version"]);
+    println!(
+        "  {:<10} {}",
+        "adb",
+        if adb_ok {
+            "OK"
+        } else {
+            "NOT FOUND (optional, needed for Android)"
+        }
+    );
+
+    let sdk_path = ["ANDROID_HOME", "ANDROID_SDK_ROOT"]
+        .iter()
+        .filter_map(|v| env::var(v).ok().map(PathBuf::from))
+        .find(|p| p.exists())
+        .or_else(|| {
+            if cfg!(target_os = "windows") {
+                env::var("LOCALAPPDATA")
+                    .ok()
+                    .map(|p| PathBuf::from(p).join("Android").join("Sdk"))
+                    .filter(|p| p.exists())
+            } else {
+                None
+            }
+        });
+    match sdk_path {
+        Some(sdk) => {
+            let has_licenses = fs::read_dir(sdk.join("licenses"))
+                .map(|mut d| d.next().is_some())
+                .unwrap_or(false);
+            if has_licenses {
+                println!("  {:<10} OK ({})", "androidSDK", sdk.display());
+            } else {
+                println!(
+                    "  {:<10} MISSING LICENSES (run 'sdkmanager --licenses')",
+                    "androidSDK"
+                );
+            }
+        }
+        None => {
+            println!(
+                "  {:<10} NOT FOUND (optional, needed for Android)",
+                "androidSDK"
+            );
+        }
+    }
 }
 
 pub fn cmd_info() {
